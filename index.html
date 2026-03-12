@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseTrade Live Crypto</title>
+<style>
+:root{--bg:#0a1120;--line:#263244;--text:#e5e7eb;--muted:#94a3b8;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:linear-gradient(180deg,#08101d,#111827);color:var(--text)}
+.wrap{max-width:1280px;margin:0 auto;padding:18px}.card{background:rgba(17,24,39,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}.small{font-size:12px;color:var(--muted)}h1,h2{margin:0}
+.grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.row{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media(max-width:980px){.grid2,.grid4,.row{grid-template-columns:1fr}}
+input,select,button{font:inherit}input,select{width:100%;padding:13px;border-radius:14px;border:1px solid #334155;background:#0b1220;color:var(--text)}
+button{border:none;border-radius:14px;padding:13px 15px;font-weight:800;cursor:pointer}.primary{background:linear-gradient(135deg,#38bdf8,#22c55e);color:#06131c}.secondary{background:#203047;color:#fff}.ghost{background:#182335;color:#fff}
+.kpi{background:#0b1220;border:1px solid var(--line);border-radius:16px;padding:14px}.kpi .label{font-size:12px;color:var(--muted)}.kpi .value{font-size:28px;font-weight:900;margin-top:6px}
+.badge{display:inline-block;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:900}.long{background:rgba(34,197,94,.14);color:#86efac}.short{background:rgba(239,68,68,.14);color:#fca5a5}.none{background:rgba(245,158,11,.14);color:#fcd34d}
+.notice{padding:12px 14px;border-radius:14px;background:#112031;border:1px solid #29415d;color:#dbeafe;line-height:1.5}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:10px 8px;border-bottom:1px solid #1f2937;text-align:left;font-size:14px}.table th{color:var(--muted);font-weight:700}
+canvas{width:100%;height:300px;background:#0b1220;border:1px solid var(--line);border-radius:16px}.actions{display:flex;gap:10px;flex-wrap:wrap}.mono{font-variant-numeric:tabular-nums}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px;border-radius:14px;background:#0b1220;border:1px solid #223044;margin-bottom:10px;cursor:pointer}.right{text-align:right}.log{max-height:240px;overflow:auto}.ok{color:#86efac}.bad{color:#fca5a5}
+</style></head>
+<body><div class="wrap">
+<div class="card"><h1>PulseTrade Live Crypto</h1><div class="small">Versione online con dati crypto quasi in tempo reale. Analizza prezzi e storico recenti, ma non è collegata a broker.</div></div>
+
+<div class="grid2">
+<div class="card">
+<h2>1. Dati live</h2>
+<div class="row" style="margin-top:12px">
+<div><label class="small">Asset</label><select id="coinSelect"><option value="bitcoin">Bitcoin</option><option value="ethereum">Ethereum</option><option value="solana">Solana</option><option value="ripple">XRP</option><option value="binancecoin">BNB</option><option value="cardano">Cardano</option><option value="dogecoin">Dogecoin</option><option value="avalanche-2">Avalanche</option></select></div>
+<div><label class="small">Storico</label><select id="daysSelect"><option value="1">1 giorno</option><option value="7" selected>7 giorni</option><option value="30">30 giorni</option><option value="90">90 giorni</option></select></div>
+<div><label class="small">Capitale (€ / $)</label><input id="capital" type="number" value="5000" min="100" step="100"></div>
+<div><label class="small">Rischio per trade (%)</label><input id="riskPct" type="number" value="1" min="0.1" max="10" step="0.1"></div>
+<div><label class="small">Profilo</label><select id="profile"><option value="prudente">Prudente</option><option value="bilanciato" selected>Bilanciato</option><option value="aggressivo">Aggressivo</option></select></div>
+<div><label class="small">Auto-refresh</label><select id="refreshSelect"><option value="0">Off</option><option value="30">30 sec</option><option value="60" selected>60 sec</option><option value="120">120 sec</option></select></div>
+</div>
+<div class="actions" style="margin-top:12px"><button class="primary" id="refreshBtn">Aggiorna dati live</button><button class="secondary" id="analyzeBtn">Analizza mercato</button><button class="ghost" id="scanBtn">Scanner top crypto</button></div>
+<div class="notice" style="margin-top:12px" id="statusBox">Pronto a caricare i dati live.</div>
+<div style="margin-top:14px"><canvas id="chart" width="980" height="300"></canvas></div>
+</div>
+
+<div class="card">
+<h2>2. Decisione operativa</h2>
+<div class="small">Segnale attuale</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px"><div id="signalText" style="font-size:34px;font-weight:900">—</div><div id="signalBadge" class="badge none">In attesa</div></div>
+<div id="reasonBox" class="notice" style="margin-top:12px">Premi “Aggiorna dati live” e poi “Analizza mercato”.</div>
+<div class="grid4" style="margin-top:14px">
+<div class="kpi"><div class="label">Prezzo live</div><div class="value mono" id="livePrice">—</div></div>
+<div class="kpi"><div class="label">24h %</div><div class="value mono" id="chg24">—</div></div>
+<div class="kpi"><div class="label">Confidenza</div><div class="value mono" id="confidence">0%</div></div>
+<div class="kpi"><div class="label">Score</div><div class="value mono" id="scoreVal">0</div></div>
+</div>
+<div class="grid4" style="margin-top:12px">
+<div class="kpi"><div class="label">Rischio €/$</div><div class="value mono" id="riskEuro">0.00</div></div>
+<div class="kpi"><div class="label">Size</div><div class="value mono" id="size">0.0000</div></div>
+<div class="kpi"><div class="label">Potenziale</div><div class="value mono" id="potential">0.00</div></div>
+<div class="kpi"><div class="label">Aggiornato</div><div class="value mono" id="updatedAt">—</div></div>
+</div>
+</div>
+</div>
+
+<div class="grid2">
+<div class="card"><h2>3. Lettura del mercato</h2><table class="table" style="margin-top:12px">
+<tr><th>Indicatore</th><th>Valore</th><th>Lettura</th></tr>
+<tr><td>SMA 20</td><td id="sma20">—</td><td id="sma20Txt">—</td></tr>
+<tr><td>SMA 50</td><td id="sma50">—</td><td id="sma50Txt">—</td></tr>
+<tr><td>RSI 14</td><td id="rsi14">—</td><td id="rsi14Txt">—</td></tr>
+<tr><td>Momentum 10</td><td id="mom10">—</td><td id="mom10Txt">—</td></tr>
+<tr><td>ATR approx.</td><td id="atr14">—</td><td id="atr14Txt">—</td></tr>
+</table></div>
+<div class="card"><h2>4. Piano operativo</h2><table class="table" style="margin-top:12px">
+<tr><th>Voce</th><th>Valore</th></tr>
+<tr><td>Ingresso teorico</td><td id="entry">—</td></tr>
+<tr><td>Stop loss</td><td id="stop">—</td></tr>
+<tr><td>Take profit</td><td id="target">—</td></tr>
+<tr><td>Rapporto R/R</td><td id="rr">—</td></tr>
+<tr><td>Azione suggerita</td><td id="actionText">—</td></tr></table>
+<div class="notice" style="margin-top:12px">Questa app usa dati online per l’analisi ma non esegue ordini. Se vuoi investire, inserisci i valori manualmente sul tuo broker.</div></div>
+</div>
+
+<div class="grid2">
+<div class="card"><h2>5. Scanner top crypto</h2><div id="scannerBox" style="margin-top:12px"></div></div>
+<div class="card"><h2>6. Log</h2><div id="log" class="log"></div></div>
+</div>
+</div>
+
+<script>
+const fmt=(n,d=2)=>Number(n).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const el=id=>document.getElementById(id);
+let state={market:null,prices:[],lastAnalysis:null,timer:null};
+function addLog(msg){const d=document.createElement('div');d.style.padding='10px 0';d.style.borderBottom='1px solid #1f2937';d.innerHTML='<div>'+msg+'</div><div class="small">'+new Date().toLocaleString('it-IT')+'</div>';el('log').prepend(d)}
+function sma(a,p){const o=new Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)o[i]=s/p}return o}
+function rsi(c,p=14){const o=new Array(c.length).fill(null);if(c.length<=p)return o;let g=0,l=0;for(let i=1;i<=p;i++){const ch=c[i]-c[i-1];if(ch>=0)g+=ch;else l-=ch}let ag=g/p,al=l/p;o[p]=al===0?100:100-(100/(1+ag/al));for(let i=p+1;i<c.length;i++){const ch=c[i]-c[i-1],gg=ch>0?ch:0,ll=ch<0?-ch:0;ag=((ag*(p-1))+gg)/p;al=((al*(p-1))+ll)/p;o[i]=al===0?100:100-(100/(1+ag/al))}return o}
+function momentum(c,p=10){const o=new Array(c.length).fill(null);for(let i=p;i<c.length;i++)o[i]=c[i]-c[i-p];return o}
+function approxATR(c,p=14){const t=c.map((x,i)=>i===0?0:Math.abs(x-c[i-1]));return sma(t,p)}
+function drawChart(){const canvas=el('chart'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1220';ctx.fillRect(0,0,w,h);if(!state.prices.length)return;const min=Math.min(...state.prices),max=Math.max(...state.prices),pad=26,sx=(w-pad*2)/(state.prices.length-1||1),sy=v=>h-pad-((v-min)/(max-min||1))*(h-pad*2);ctx.strokeStyle='#233246';ctx.lineWidth=1;for(let i=0;i<5;i++){const y=pad+i*((h-pad*2)/4);ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();state.prices.forEach((v,i)=>{const x=pad+i*sx,y=sy(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();if(state.lastAnalysis){[['entry','#f59e0b'],['stop','#ef4444'],['target','#22c55e']].forEach(([k,color])=>{ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(pad,sy(state.lastAnalysis[k]));ctx.lineTo(w-pad,sy(state.lastAnalysis[k]));ctx.stroke()})}}
+async function fetchLive(){const coin=el('coinSelect').value,days=el('daysSelect').value;el('statusBox').textContent='Caricamento dati live...';try{const m='https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+encodeURIComponent(coin)+'&price_change_percentage=24h';const c='https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(coin)+'/market_chart?vs_currency=usd&days='+encodeURIComponent(days);const [mr,cr]=await Promise.all([fetch(m),fetch(c)]);if(!mr.ok||!cr.ok)throw new Error('Richiesta API fallita');const market=await mr.json(), chart=await cr.json();if(!market.length||!chart.prices)throw new Error('Dati non disponibili');state.market=market[0];state.prices=chart.prices.map(x=>x[1]);drawChart();el('livePrice').textContent='$'+fmt(state.market.current_price,2);const chg=state.market.price_change_percentage_24h_in_currency??state.market.price_change_percentage_24h??0;el('chg24').textContent=fmt(chg,2)+'%';el('chg24').className='value mono '+(chg>=0?'ok':'bad');el('updatedAt').textContent=new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});el('statusBox').textContent='Dati live caricati correttamente da CoinGecko.';addLog('Dati live caricati per <b>'+state.market.name+'</b>.')}catch(err){el('statusBox').textContent='Errore caricamento dati live: '+err.message;addLog('Errore dati live: <b>'+err.message+'</b>.')}}
+function analyze(){if(!state.prices.length||!state.market){alert('Carica prima i dati live.');return}const c=state.prices.slice(),s20a=sma(c,20),s50a=sma(c,50),rsia=rsi(c,14),moma=momentum(c,10),atra=approxATR(c,14);const i=c.length-1,close=c[i],s20=s20a[i],s50=s50a[i],rv=rsia[i],mv=moma[i],av=atra[i];let score=50,reasons=[];if(close>s20){score+=10;reasons.push('prezzo sopra SMA20')}else{score-=10;reasons.push('prezzo sotto SMA20')}if(s20>s50){score+=12;reasons.push('trend medio rialzista')}else{score-=12;reasons.push('trend medio debole')}if(rv>55&&rv<72){score+=10;reasons.push('RSI costruttivo')}if(rv<45&&rv>28){score-=8;reasons.push('RSI fragile')}if(rv>=72){score-=6;reasons.push('eccesso rialzista')}if(rv<=28){score+=6;reasons.push('eccesso ribassista')}if(mv>0){score+=8;reasons.push('momentum positivo')}else{score-=8;reasons.push('momentum negativo')}const profile=el('profile').value;if(profile==='prudente')score-=4;if(profile==='aggressivo')score+=4;let signal='NO TRADE';if(score>=64)signal='LONG';else if(score<=38)signal='SHORT';const capital=Math.max(100,Number(el('capital').value||0)),riskPct=Math.max(0.1,Number(el('riskPct').value||0.1)),riskEuro=capital*riskPct/100,stopDist=Math.max(av||close*0.01,close*0.008),entry=close,stop=signal==='LONG'?close-stopDist:signal==='SHORT'?close+stopDist:close,target=signal==='LONG'?close+stopDist*2:signal==='SHORT'?close-stopDist*2:close,size=signal==='NO TRADE'?0:riskEuro/Math.abs(entry-stop),potential=signal==='NO TRADE'?0:Math.abs(target-entry)*size,confidence=Math.max(51,Math.min(88,Math.round(Math.abs(score-50)*1.3+52)));state.lastAnalysis={signal,score,confidence,entry,stop,target,rr:signal==='NO TRADE'?0:2,riskEuro,size,potential,close,s20,s50,rv,mv,av,reasons};drawChart();el('signalText').textContent=signal;el('signalBadge').textContent=signal==='NO TRADE'?'Attendi':signal;el('signalBadge').className='badge '+(signal==='LONG'?'long':signal==='SHORT'?'short':'none');el('reasonBox').innerHTML='<b>Lettura:</b> '+reasons.join(', ')+'.';el('confidence').textContent=confidence+'%';el('scoreVal').textContent=score;el('riskEuro').textContent='$'+fmt(riskEuro,2);el('size').textContent=fmt(size,4);el('potential').textContent='$'+fmt(potential,2);el('sma20').textContent=fmt(s20,2);el('sma20Txt').textContent=s20>s50?'impostazione positiva':'impostazione fragile';el('sma50').textContent=fmt(s50,2);el('sma50Txt').textContent=close>s50?'prezzo sopra trend medio':'prezzo sotto trend medio';el('rsi14').textContent=fmt(rv,2);el('rsi14Txt').textContent=rv>=72?'ipercomprato':rv<=28?'ipervenduto':'zona neutra/operativa';el('mom10').textContent=fmt(mv,2);el('mom10Txt').textContent=mv>=0?'spinta rialzista':'spinta ribassista';el('atr14').textContent=fmt(av,2);el('atr14Txt').textContent='volatilità recente stimata';el('entry').textContent='$'+fmt(entry,2);el('stop').textContent='$'+fmt(stop,2);el('target').textContent='$'+fmt(target,2);el('rr').textContent=signal==='NO TRADE'?'—':'2.00 : 1';el('actionText').textContent=signal==='NO TRADE'?'Nessun ingresso ad alta qualità.':'Valuta esecuzione manuale sul broker esterno.';addLog('Analisi completata su <b>'+state.market.name+'</b>: <b>'+signal+'</b>, confidenza <b>'+confidence+'%</b>.')}
+async function scanTop(){el('scannerBox').innerHTML='<div class="small">Caricamento scanner...</div>';try{const ids=['bitcoin','ethereum','solana','ripple','binancecoin','cardano','dogecoin','avalanche-2'];const url='https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids='+ids.join(',')+'&price_change_percentage=24h';const res=await fetch(url);if(!res.ok)throw new Error('Scanner non disponibile');const data=await res.json();const box=el('scannerBox');box.innerHTML='';data.sort((a,b)=>(b.price_change_percentage_24h||0)-(a.price_change_percentage_24h||0)).forEach(row=>{const pct=row.price_change_percentage_24h||0;let label='NO TRADE';if(pct>3)label='LONG';else if(pct<-3)label='SHORT';const div=document.createElement('div');div.className='item';div.innerHTML='<div><div><b>'+row.name+'</b></div><div class="small">Prezzo $'+fmt(row.current_price,2)+'</div></div><div class="right"><div class="badge '+(label==='LONG'?'long':label==='SHORT'?'short':'none')+'">'+label+'</div><div class="small" style="margin-top:6px">'+fmt(pct,2)+'% 24h</div></div>';div.addEventListener('click',()=>{el('coinSelect').value=row.id;fetchLive()});box.appendChild(div)});addLog('Scanner crypto aggiornato.')}catch(err){el('scannerBox').innerHTML='<div class="notice">Errore scanner: '+err.message+'</div>'}}
+function setupAutoRefresh(){if(state.timer)clearInterval(state.timer);const sec=Number(el('refreshSelect').value||0);if(sec>0){state.timer=setInterval(async()=>{await fetchLive();analyze()},sec*1000)}}
+el('refreshBtn').addEventListener('click',fetchLive);el('analyzeBtn').addEventListener('click',analyze);el('scanBtn').addEventListener('click',scanTop);el('refreshSelect').addEventListener('change',setupAutoRefresh);['coinSelect','daysSelect'].forEach(id=>el(id).addEventListener('change',async()=>{await fetchLive()}));['capital','riskPct','profile'].forEach(id=>el(id).addEventListener('input',()=>{if(state.prices.length)analyze()}));setupAutoRefresh();fetchLive().then(()=>scanTop());
+</script></body></html>
